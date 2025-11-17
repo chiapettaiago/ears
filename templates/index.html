@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Transcrever Áudio - Whisper AI</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        max-width: 800px;
+        width: 100%;
+        overflow: hidden;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+        font-weight: 600;
+      }
+
+      .header p {
+        font-size: 1.1em;
+        opacity: 0.9;
+      }
+
+      .content {
+        padding: 40px;
+      }
+
+      .upload-area {
+        border: 3px dashed #667eea;
+        border-radius: 15px;
+        padding: 60px 40px;
+        text-align: center;
+        background: #f8f9ff;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        position: relative;
+      }
+
+      .upload-area:hover {
+        border-color: #764ba2;
+        background: #f0f2ff;
+        transform: translateY(-2px);
+      }
+
+      .upload-area.dragging {
+        border-color: #764ba2;
+        background: #e8ebff;
+      }
+
+      .upload-icon {
+        font-size: 4em;
+        margin-bottom: 20px;
+      }
+
+      .upload-area h3 {
+        font-size: 1.4em;
+        margin-bottom: 10px;
+        color: #333;
+      }
+
+      .upload-area p {
+        color: #666;
+        font-size: 1em;
+      }
+
+      #file {
+        display: none;
+      }
+
+      .file-name {
+        margin-top: 20px;
+        padding: 15px;
+        background: white;
+        border-radius: 10px;
+        color: #667eea;
+        font-weight: 600;
+        display: none;
+      }
+
+      .file-name.show {
+        display: block;
+      }
+
+      .btn-submit {
+        width: 100%;
+        padding: 18px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-size: 1.2em;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 30px;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-submit:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+      }
+
+      .btn-submit:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .status {
+        margin-top: 30px;
+        padding: 20px;
+        border-radius: 12px;
+        text-align: center;
+        font-weight: 600;
+        display: none;
+      }
+
+      .status.show {
+        display: block;
+      }
+
+      .status.loading {
+        background: #fff3cd;
+        color: #856404;
+        border: 2px solid #ffc107;
+      }
+
+      .status.success {
+        background: #d4edda;
+        color: #155724;
+        border: 2px solid #28a745;
+      }
+
+      .status.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 2px solid #dc3545;
+      }
+
+      .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 15px;
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      .output {
+        margin-top: 30px;
+        padding: 25px;
+        background: #f8f9fa;
+        border-radius: 12px;
+        border-left: 4px solid #667eea;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        line-height: 1.8;
+        font-size: 1.05em;
+        color: #333;
+        display: none;
+        max-height: 400px;
+        overflow-y: auto;
+      }
+
+      .output.show {
+        display: block;
+      }
+
+      .output-header {
+        font-weight: 600;
+        color: #667eea;
+        margin-bottom: 15px;
+        font-size: 1.1em;
+      }
+
+      .copy-btn {
+        background: #667eea;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.9em;
+        margin-top: 10px;
+        transition: all 0.3s ease;
+      }
+
+      .copy-btn:hover {
+        background: #764ba2;
+      }
+
+      @media (max-width: 600px) {
+        .header h1 {
+          font-size: 1.8em;
+        }
+
+        .content {
+          padding: 25px;
+        }
+
+        .upload-area {
+          padding: 40px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🎙️ Transcrição de Áudio</h1>
+        <p>Tecnologia Whisper AI da OpenAI via Hugging Face</p>
+      </div>
+
+      <div class="content">
+        <form id="form">
+          <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <h3>Arraste seu áudio aqui</h3>
+            <p>ou clique para selecionar</p>
+            <p style="margin-top: 10px; font-size: 0.9em; color: #999;">
+              Formatos suportados: WAV, MP3, M4A, FLAC, OGG, WEBM
+            </p>
+            <input type="file" id="file" name="file" accept="audio/*" required />
+            <div class="file-name" id="fileName"></div>
+          </div>
+
+          <button type="submit" class="btn-submit" id="submitBtn">
+            Transcrever Áudio
+          </button>
+        </form>
+
+        <div class="status" id="status"></div>
+        
+        <div class="output" id="output">
+          <div class="output-header">📝 Transcrição:</div>
+          <div id="transcription"></div>
+          <button class="copy-btn" id="copyBtn">📋 Copiar Texto</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('form');
+      const uploadArea = document.getElementById('uploadArea');
+      const fileInput = document.getElementById('file');
+      const fileName = document.getElementById('fileName');
+      const status = document.getElementById('status');
+      const output = document.getElementById('output');
+      const transcription = document.getElementById('transcription');
+      const submitBtn = document.getElementById('submitBtn');
+      const copyBtn = document.getElementById('copyBtn');
+
+      const scrollOutputIntoView = () => {
+        output.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+
+      // Click to upload
+      uploadArea.addEventListener('click', () => fileInput.click());
+
+      // File selection
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+          const file = e.target.files[0];
+          fileName.textContent = `📄 ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+          fileName.classList.add('show');
+        }
+      });
+
+      // Drag and drop
+      uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragging');
+      });
+
+      uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragging');
+      });
+
+      uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragging');
+        
+        if (e.dataTransfer.files.length > 0) {
+          fileInput.files = e.dataTransfer.files;
+          const file = e.dataTransfer.files[0];
+          fileName.textContent = `📄 ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+          fileName.classList.add('show');
+        }
+      });
+
+      // Form submission
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        status.className = 'status show loading';
+        status.innerHTML = '<div class="spinner"></div>Enviando áudio e processando transcrição...';
+        output.classList.remove('show');
+        submitBtn.disabled = true;
+
+        const fd = new FormData(form);
+
+        try {
+          const resp = await fetch('/transcribe', { method: 'POST', body: fd });
+          const json = await resp.json();
+          
+          if (resp.status === 503) {
+            status.className = 'status show loading';
+            status.textContent = '⏳ ' + (json.message || 'Modelo está carregando. Aguarde e tente novamente em alguns segundos.');
+            submitBtn.disabled = false;
+            return;
+          }
+          
+          if (!resp.ok) {
+            status.className = 'status show error';
+            if (json.status_code === 410) {
+              status.textContent = '⚠️ Endpoint antigo detectado. Atualize sua variável HF_API_URL para o router da Hugging Face (ex.: https://router.huggingface.co/hf-inference/models/<modelo>) e tente novamente.';
+            } else if (json.status_code === 403) {
+              status.textContent = '🔒 Token sem permissão para Inference Providers. Gere um token fine-grained com "Make calls to Inference Providers".';
+            } else {
+              status.textContent = '❌ Erro ao transcrever: ' + (json.error || 'Erro desconhecido');
+            }
+            transcription.textContent = JSON.stringify(json, null, 2);
+            output.classList.add('show');
+            scrollOutputIntoView();
+            submitBtn.disabled = false;
+            return;
+          }
+
+          status.className = 'status show success';
+          status.textContent = '✅ Transcrição concluída com sucesso!';
+          
+          if (json.text) {
+            transcription.textContent = json.text;
+          } else {
+            transcription.textContent = JSON.stringify(json.raw || json, null, 2);
+          }
+          
+          output.classList.add('show');
+          scrollOutputIntoView();
+          submitBtn.disabled = false;
+        } catch (err) {
+          status.className = 'status show error';
+          status.textContent = '❌ Erro na requisição';
+          transcription.textContent = String(err);
+          output.classList.add('show');
+          scrollOutputIntoView();
+          submitBtn.disabled = false;
+        }
+      });
+
+      // Copy to clipboard
+      copyBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(transcription.textContent).then(() => {
+          const originalText = copyBtn.textContent;
+          copyBtn.textContent = '✅ Copiado!';
+          setTimeout(() => {
+            copyBtn.textContent = originalText;
+          }, 2000);
+        });
+      });
+    </script>
+  </body>
+</html>
